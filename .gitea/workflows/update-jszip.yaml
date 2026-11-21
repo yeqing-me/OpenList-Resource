@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   update:
-    uses: ./.github/workflows/reusable-update-npm.yaml
+    uses: ./.gitea/workflows/reusable-update-npm.yaml
     secrets: inherit
     with:
       npm_package: jszip

@@ -1,4 +1,4 @@
-name: 'Update: ruffle (@ruffle-rs/ruffle)'
+name: 'Update: docxjs (docx-preview)'
 
 on:
   schedule:
@@ -12,12 +12,12 @@ permissions:
 
 jobs:
   update:
-    uses: ./.github/workflows/reusable-update-npm.yaml
+    uses: ./.gitea/workflows/reusable-update-npm.yaml
     secrets: inherit
     with:
-      npm_package: '@ruffle-rs/ruffle'
-      target_dir: ruffle
-      branch_name: auto-update/ruffle
+      npm_package: docx-preview
+      target_dir: docxjs
+      branch_name: auto-update/docxjs
       extract_script: |
         # Full package copy — replace entire directory contents
         find "$TARGET_DIR" -mindepth 1 -exec rm -rf {} + 2>/dev/null || true
