@@ -29,9 +29,9 @@ jobs:
           #!/bin/bash
           
           # 查找所有文件夹，排除特定目录
-          find . -type d \( ! -path "*/.git/*" -a ! -path "*/.github/*" -a ! -path "*/.vscode/*" \) | while read -r dir; do
+          find . -type d \( ! -path "*/.git/*" -a ! -path "*/.github/*" -a ! -path "*/.gitea/*" -a ! -path "*/.vscode/*" \) | while read -r dir; do
               # 排除顶级隐藏目录
-              if [[ "$dir" == "./.git" || "$dir" == "./.github" || "$dir" == "./.vscode" ]]; then
+              if [[ "$dir" == "./.git" || "$dir" == "./.github" || "$dir" == "./.gitea" || "$dir" == "./.vscode" ]]; then
                   continue
               fi
               
@@ -39,7 +39,7 @@ jobs:
               cd "$dir" || continue
               
               # 生成目录树并保存到index.html，排除已有的index.html和隐藏目录
-              tree -H . -L 2 -o index.html --charset=UTF-8 --ignore-case -I "index.html|.git|.github|.vscode|generate_trees.sh" .
+              tree -H . -L 2 -o index.html --charset=UTF-8 --ignore-case -I "index.html|.git|.github|.gitea|.vscode|generate_trees.sh" .
               # 将 `<a href="./">.</a>` 替换为 `<a href="../">👆 回到上一级目录</a>`
               sed -i 's|<a href="./">.</a>|<a href="../">👆 回到上一级目录</a>|g' index.html
               # 添加自定义样式
