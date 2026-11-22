@@ -7,7 +7,7 @@
 # Last Updated: 2026-06-17
 #
 # Description:
-#   A management script for OpenList (https://github.com/OpenListTeam/OpenList)
+#   A management script for OpenList (https://git.ovh.im/yeqing/OpenList)
 #   Provides installation, update, uninstallation and management functions
 #   Enhanced with disk space checking, config backup/restore, password management
 #
@@ -292,11 +292,10 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 
 # 配置部分
-# GitHub 相关配置
-GITHUB_REPO="OpenListTeam/OpenList"
+# 下载相关配置
 VERSION_TAG="beta"
 VERSION_FILE="/opt/openlist/.version"
-GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/latest/download"
+GH_DOWNLOAD_URL="${GH_PROXY}https://git.ovh.im/yeqing/OpenList/releases/latest/download"
 
 # OpenRC logfile 配置
 OPENLIST_LOG_FILE="/var/log/openlist.log"
@@ -699,8 +698,8 @@ setup_auto_update() {
                 cron_time="0 2 * * 0"
             fi
 
-            # 询问是否使用 GitHub 代理（可选），并保存在 crontab 环境中
-            echo -e "${GREEN_COLOR}是否为定时更新设置 GitHub 代理？（可选，直接按 Enter 跳过）${RES}"
+            # 询问是否使用 下载代理（可选），并保存在 crontab 环境中
+            echo -e "${GREEN_COLOR}是否为定时更新设置 下载代理？（可选，直接按 Enter 跳过）${RES}"
             echo -e "${GREEN_COLOR}示例：https://ghproxy.com/ 或 https://ghproxy.net/ ${RES}"
             read -p "请输入代理地址或直接按 Enter: " cron_gh_proxy
 
@@ -836,7 +835,7 @@ INSTALL() {
   CURRENT_DIR=$(pwd)
   
   # 询问是否使用代理
-  echo -e "${GREEN_COLOR}是否使用 GitHub 代理？（默认无代理）${RES}"
+  echo -e "${GREEN_COLOR}是否使用 下载代理？（默认无代理）${RES}"
   echo -e "${GREEN_COLOR}代理地址必须为 https 开头，斜杠 / 结尾 ${RES}"
   echo -e "${GREEN_COLOR}例如：https://ghproxy.net/ ${RES}"
   read -p "请输入代理地址或直接按 Enter 继续: " proxy_input
@@ -844,18 +843,18 @@ INSTALL() {
   # 如果用户输入了代理地址，则使用代理拼接下载链接
   if [ -n "$proxy_input" ]; then
     GH_PROXY="$proxy_input"
-    GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/latest/download"
+    GH_DOWNLOAD_URL="${GH_PROXY}https://git.ovh.im/yeqing/OpenList/releases/latest/download"
     echo -e "${GREEN_COLOR}已使用代理地址: $GH_PROXY${RES}"
   else
     # 如果不需要代理，直接使用默认链接
-    GH_DOWNLOAD_URL="https://github.com/OpenListTeam/OpenList/releases/latest/download"
-    echo -e "${GREEN_COLOR}使用默认 GitHub 地址进行下载${RES}"
+    GH_DOWNLOAD_URL="https://git.ovh.im/yeqing/OpenList/releases/latest/download"
+    echo -e "${GREEN_COLOR}使用默认 仓库地址进行下载${RES}"
   fi
 
   # 下载 OpenList 程序
   echo -e "\r\n${GREEN_COLOR}下载 OpenList ...${RES}"
   
-  # 使用拼接后的 GitHub 下载地址
+  # 使用拼接后的下载地址
   if ! download_file "${GH_DOWNLOAD_URL}/openlist-linux-$LIBC_PREFIX-$ARCH.tar.gz" "/tmp/openlist.tar.gz"; then
     echo -e "${RED_COLOR}下载失败！${RES}"
     exit 1
@@ -1017,7 +1016,7 @@ UPDATE() {
 
     # 询问是否使用代理（仅在交互式终端时询问）
     if [ -t 0 ]; then
-        echo -e "${GREEN_COLOR}是否使用 GitHub 代理？（默认无代理）${RES}"
+        echo -e "${GREEN_COLOR}是否使用 下载代理？（默认无代理）${RES}"
         echo -e "${GREEN_COLOR}代理地址必须为 https 开头，斜杠 / 结尾 ${RES}"
         echo -e "${GREEN_COLOR}例如：https://ghproxy.com/ ${RES}"
         read -p "请输入代理地址或直接按 Enter 继续: " proxy_input
@@ -1025,32 +1024,32 @@ UPDATE() {
         # 如果用户输入了代理地址，则使用代理拼接下载链接
         if [ -n "$proxy_input" ]; then
             GH_PROXY="$proxy_input"
-            GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/download"
+            GH_DOWNLOAD_URL="${GH_PROXY}https://git.ovh.im/yeqing/OpenList/releases/download"
             echo -e "${GREEN_COLOR}已使用代理地址: $GH_PROXY${RES}"
         else
             # 如果不需要代理，直接使用默认链接
             GH_PROXY=""
-            GH_DOWNLOAD_URL="https://github.com/OpenListTeam/OpenList/releases/download"
-            echo -e "${GREEN_COLOR}使用默认 GitHub 地址进行下载${RES}"
+            GH_DOWNLOAD_URL="https://git.ovh.im/yeqing/OpenList/releases/download"
+            echo -e "${GREEN_COLOR}使用默认 仓库地址进行下载${RES}"
         fi
     else
         # 非交互模式（例如后台或 cron）使用环境变量 GH_PROXY（如果设置）或默认下载地址
         if [ -n "$GH_PROXY" ]; then
-            GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/download"
+            GH_DOWNLOAD_URL="${GH_PROXY}https://git.ovh.im/yeqing/OpenList/releases/download"
         else
             GH_PROXY=""
-            GH_DOWNLOAD_URL="https://github.com/OpenListTeam/OpenList/releases/download"
+            GH_DOWNLOAD_URL="https://git.ovh.im/yeqing/OpenList/releases/download"
         fi
     fi
 
     # 获取真实版本信息
     echo -e "${GREEN_COLOR}获取版本信息...${RES}"
-    REAL_VERSION=$(curl -s "https://api.github.com/repos/OpenListTeam/OpenList/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' 2>/dev/null | grep . || echo "$VERSION_TAG")
+    REAL_VERSION=$(curl -s "https://git.ovh.im/api/v1/repos/yeqing/OpenList/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' 2>/dev/null | grep . || echo "$VERSION_TAG")
 
     if [ "$REAL_VERSION" = "beta" ]; then
         # 网络问题，获取失败，默认使用latest下载地址
         echo -e "${YELLOW_COLOR}提示：获取最新版本信息失败，默认升级到latest版本！${RES}"
-        GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/latest/download"
+        GH_DOWNLOAD_URL="${GH_PROXY}https://git.ovh.im/yeqing/OpenList/releases/latest/download"
     else
         # 检查当前版本
         CURRENT_VERSION=""
@@ -1415,7 +1414,7 @@ SHOW_ABOUT() {
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│  ${CYAN_COLOR}OpenList：${RES}                                      │"
-    echo -e "${GREEN_COLOR}│    主项目: https://github.com/OpenListTeam/OpenList│${RES}"
+    echo -e "${GREEN_COLOR}│    主项目: https://git.ovh.im/yeqing/OpenList│${RES}"
     echo -e "${GREEN_COLOR}│    文档库: https://github.com/OpenListTeam/docs    │${RES}"
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│  ${CYAN_COLOR}作者信息：${RES}                                      │"
