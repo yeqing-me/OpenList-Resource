@@ -500,32 +500,26 @@ restore_config() {
 
 select_docker_image_tag() {
     echo -e "${BLUE_COLOR}请选择要使用的 OpenList Docker 镜像标签：${RES}"
-    echo -e "${GREEN_COLOR}1${RES} - beta-ffmpeg"
-    echo -e "${GREEN_COLOR}2${RES} - beta-aio"
-    echo -e "${GREEN_COLOR}3${RES} - beta-aria2"
-    echo -e "${GREEN_COLOR}4${RES} - beta (默认)"
-    echo -e "${GREEN_COLOR}5${RES} - 手动输入标签"
+    echo -e "${GREEN_COLOR}1${RES} - latest (默认)"
+    echo -e "${GREEN_COLOR}2${RES} - latest-ffmpeg"
+    echo -e "${GREEN_COLOR}3${RES} - 手动输入标签"
     echo
-    read -p "请输入选项 [1-5] (默认4): " tag_choice
+    read -p "请输入选项 [1-3] (默认1): " tag_choice
     case "$tag_choice" in
-        1)
-            DOCKER_IMAGE_TAG="beta-ffmpeg";;
+        1|"")
+            DOCKER_IMAGE_TAG="latest";;
         2)
-            DOCKER_IMAGE_TAG="beta-aio";;
+            DOCKER_IMAGE_TAG="latest-ffmpeg";;
         3)
-            DOCKER_IMAGE_TAG="beta-aria2";;
-        4|"")
-            DOCKER_IMAGE_TAG="beta";;
-        5)
             read -p "请输入自定义标签: " custom_tag
             if [ -n "$custom_tag" ]; then
                 DOCKER_IMAGE_TAG="$custom_tag"
             else
-                DOCKER_IMAGE_TAG="beta"
+                DOCKER_IMAGE_TAG="latest"
             fi
             ;;
         *)
-            DOCKER_IMAGE_TAG="beta";;
+            DOCKER_IMAGE_TAG="latest";;
     esac
     echo -e "${GREEN_COLOR}已选择镜像标签: $DOCKER_IMAGE_TAG${RES}"
 }
@@ -594,7 +588,7 @@ docker_install() {
         -p ${DOCKER_PORT}:5244 \
         -v /opt/openlist/data:/opt/openlist/data \
         --user ${CURRENT_UID}:${CURRENT_GID} \
-        openlistteam/openlist:${DOCKER_IMAGE_TAG}; then
+        ghcr.io/yeqing-dist/openlist:${DOCKER_IMAGE_TAG}; then
 
         echo -e "${GREEN_COLOR}Docker Container创建成功！${RES}"
 
@@ -1414,8 +1408,8 @@ SHOW_ABOUT() {
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│  ${CYAN_COLOR}OpenList：${RES}                                      │"
-    echo -e "${GREEN_COLOR}│    主项目: https://git.ovh.im/yeqing/OpenList│${RES}"
-    echo -e "${GREEN_COLOR}│    文档库: https://github.com/OpenListTeam/docs    │${RES}"
+    echo -e "${GREEN_COLOR}│    主项目: https://git.ovh.im/yeqing/OpenList      │${RES}"
+    echo -e "${GREEN_COLOR}│    文档库: https://git.ovh.im/yeqing/OpenList      │${RES}"
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│  ${CYAN_COLOR}作者信息：${RES}                                      │"
     echo -e "${GREEN_COLOR}│    开发: OpenList Dev Team                         │${RES}"
