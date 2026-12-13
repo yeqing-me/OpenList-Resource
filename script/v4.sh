@@ -7,15 +7,15 @@
 # Last Updated: 2026-06-17
 #
 # Description:
-#   A management script for OpenList (https://github.com/OpenListTeam/OpenList)
+#   A management script for OpenList (https://github.com/yeqing-me/OpenList)
 #   Provides installation, update, uninstallation and management functions
 #   Enhanced with disk space checking, config backup/restore, password management
 #
 # Requirements:
 #   - Linux with systemd or OpenRC
 #   - Root privileges for installation
-#   - curl, tar
-#   - All supported architectures, refer to release page for details
+#   - curl, install
+#   - Linux amd64 or arm64
 #
 # Author: ILoveScratch and OpenList Dev Team
 #
@@ -37,18 +37,6 @@ declare -A ARCH_MAP=(
     ["x86_64"]="amd64"
     ["aarch64"]="arm64"
     ["arm64"]="arm64"
-    ["armv8l"]="armv7l"
-    ["armv7l"]="armv7l"
-    ["armv6l"]="armv6"
-    ["armv5tel"]="armv5l"
-    ["armv5tejl"]="armv5l"
-    ["armv5l"]="armv5l"
-    ["armv5tl"]="armv5l"
-    ["arm"]="arm"  # Generic 32-bit arm device
-    ["loongarch64"]="loong64"
-    ["loongson3"]="mips64le"
-    ["s390x"]="s390x"
-    ["ppc64le"]="ppc64le"
 )
 
 # 检查系统是否为Linux
@@ -73,28 +61,6 @@ if [ -z "${ARCH_MAP["$platform"]}" ]; then
     exit 1
 else
     ARCH=${ARCH_MAP["$platform"]}
-fi
-
-# For 32bit arm only
-IS_HF=false
-if command -v ldd &> /dev/null; then
-    LDD_OUT=$(ldd /bin/bash 2>/dev/null)
-    if echo "$LDD_OUT" | grep -q "armhf"; then
-        IS_HF=true
-    fi
-fi
-
-LIBC_PREFIX="musl"
-if [[ $ARCH =~ ^"arm" ]] && [[ $ARCH != "arm64" ]]; then
-    if $IS_HF; then
-        LIBC_PREFIX="musleabihf"
-    else
-        LIBC_PREFIX="musleabi"
-        if [[ $ARCH == "armv7l" ]]; then
-            # 如果遇到了不支持hf的特殊armv7，就让它用v6的
-            $ARCH="armv6"
-        fi
-    fi
 fi
 
 # 环境检查
@@ -292,11 +258,10 @@ if ! command -v curl >/dev/null 2>&1; then
 fi
 
 # 配置部分
-# GitHub 相关配置
-GITHUB_REPO="OpenListTeam/OpenList"
+# 下载相关配置
 VERSION_TAG="beta"
 VERSION_FILE="/opt/openlist/.version"
-GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/latest/download"
+GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/yeqing-me/OpenList/releases/latest/download"
 
 # OpenRC logfile 配置
 OPENLIST_LOG_FILE="/var/log/openlist.log"
@@ -501,32 +466,26 @@ restore_config() {
 
 select_docker_image_tag() {
     echo -e "${BLUE_COLOR}请选择要使用的 OpenList Docker 镜像标签：${RES}"
-    echo -e "${GREEN_COLOR}1${RES} - beta-ffmpeg"
-    echo -e "${GREEN_COLOR}2${RES} - beta-aio"
-    echo -e "${GREEN_COLOR}3${RES} - beta-aria2"
-    echo -e "${GREEN_COLOR}4${RES} - beta (默认)"
-    echo -e "${GREEN_COLOR}5${RES} - 手动输入标签"
+    echo -e "${GREEN_COLOR}1${RES} - latest (默认)"
+    echo -e "${GREEN_COLOR}2${RES} - latest-ffmpeg"
+    echo -e "${GREEN_COLOR}3${RES} - 手动输入标签"
     echo
-    read -p "请输入选项 [1-5] (默认4): " tag_choice
+    read -p "请输入选项 [1-3] (默认1): " tag_choice
     case "$tag_choice" in
-        1)
-            DOCKER_IMAGE_TAG="beta-ffmpeg";;
+        1|"")
+            DOCKER_IMAGE_TAG="latest";;
         2)
-            DOCKER_IMAGE_TAG="beta-aio";;
+            DOCKER_IMAGE_TAG="latest-ffmpeg";;
         3)
-            DOCKER_IMAGE_TAG="beta-aria2";;
-        4|"")
-            DOCKER_IMAGE_TAG="beta";;
-        5)
             read -p "请输入自定义标签: " custom_tag
             if [ -n "$custom_tag" ]; then
                 DOCKER_IMAGE_TAG="$custom_tag"
             else
-                DOCKER_IMAGE_TAG="beta"
+                DOCKER_IMAGE_TAG="latest"
             fi
             ;;
         *)
-            DOCKER_IMAGE_TAG="beta";;
+            DOCKER_IMAGE_TAG="latest";;
     esac
     echo -e "${GREEN_COLOR}已选择镜像标签: $DOCKER_IMAGE_TAG${RES}"
 }
@@ -595,7 +554,7 @@ docker_install() {
         -p ${DOCKER_PORT}:5244 \
         -v /opt/openlist/data:/opt/openlist/data \
         --user ${CURRENT_UID}:${CURRENT_GID} \
-        openlistteam/openlist:${DOCKER_IMAGE_TAG}; then
+        ghcr.io/yeqing-me/openlist:${DOCKER_IMAGE_TAG}; then
 
         echo -e "${GREEN_COLOR}Docker Container创建成功！${RES}"
 
@@ -699,8 +658,8 @@ setup_auto_update() {
                 cron_time="0 2 * * 0"
             fi
 
-            # 询问是否使用 GitHub 代理（可选），并保存在 crontab 环境中
-            echo -e "${GREEN_COLOR}是否为定时更新设置 GitHub 代理？（可选，直接按 Enter 跳过）${RES}"
+            # 询问是否使用 下载代理（可选），并保存在 crontab 环境中
+            echo -e "${GREEN_COLOR}是否为定时更新设置 下载代理？（可选，直接按 Enter 跳过）${RES}"
             echo -e "${GREEN_COLOR}示例：https://ghproxy.com/ 或 https://ghproxy.net/ ${RES}"
             read -p "请输入代理地址或直接按 Enter: " cron_gh_proxy
 
@@ -812,7 +771,7 @@ download_file() {
     local wait_time=2
 
     while [ $retry_count -lt $max_retries ]; do
-        if curl -L --connect-timeout 10 --retry 3 --retry-delay 3 "$url" -o "$output"; then
+        if curl -fL --connect-timeout 10 --retry 3 --retry-delay 3 "$url" -o "$output"; then
             if [ -f "$output" ] && [ -s "$output" ]; then  # 检查文件是否存在且不为空
                 return 0
             fi
@@ -836,7 +795,7 @@ INSTALL() {
   CURRENT_DIR=$(pwd)
   
   # 询问是否使用代理
-  echo -e "${GREEN_COLOR}是否使用 GitHub 代理？（默认无代理）${RES}"
+  echo -e "${GREEN_COLOR}是否使用 下载代理？（默认无代理）${RES}"
   echo -e "${GREEN_COLOR}代理地址必须为 https 开头，斜杠 / 结尾 ${RES}"
   echo -e "${GREEN_COLOR}例如：https://ghproxy.net/ ${RES}"
   read -p "请输入代理地址或直接按 Enter 继续: " proxy_input
@@ -844,30 +803,34 @@ INSTALL() {
   # 如果用户输入了代理地址，则使用代理拼接下载链接
   if [ -n "$proxy_input" ]; then
     GH_PROXY="$proxy_input"
-    GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/latest/download"
+    GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/yeqing-me/OpenList/releases/latest/download"
     echo -e "${GREEN_COLOR}已使用代理地址: $GH_PROXY${RES}"
   else
     # 如果不需要代理，直接使用默认链接
-    GH_DOWNLOAD_URL="https://github.com/OpenListTeam/OpenList/releases/latest/download"
-    echo -e "${GREEN_COLOR}使用默认 GitHub 地址进行下载${RES}"
+    GH_DOWNLOAD_URL="https://github.com/yeqing-me/OpenList/releases/latest/download"
+    echo -e "${GREEN_COLOR}使用默认 仓库地址进行下载${RES}"
   fi
 
   # 下载 OpenList 程序
   echo -e "\r\n${GREEN_COLOR}下载 OpenList ...${RES}"
   
-  # 使用拼接后的 GitHub 下载地址
-  if ! download_file "${GH_DOWNLOAD_URL}/openlist-linux-$LIBC_PREFIX-$ARCH.tar.gz" "/tmp/openlist.tar.gz"; then
+  # 使用拼接后的下载地址
+  local binary
+  binary=$(mktemp) || exit 1
+  if ! download_file "${GH_DOWNLOAD_URL}/openlist-linux-$ARCH" "$binary"; then
+      rm -f "$binary"
     echo -e "${RED_COLOR}下载失败！${RES}"
     exit 1
   fi
 
-  # 解压文件
-  if ! tar zxf /tmp/openlist.tar.gz -C $INSTALL_PATH/; then
-    echo -e "${RED_COLOR}解压失败！${RES}"
-    rm -f /tmp/openlist.tar.gz
+  # 安装原始二进制文件
+  if ! install -m 755 "$binary" "$INSTALL_PATH/openlist"; then
+    echo -e "${RED_COLOR}安装失败！${RES}"
+    rm -f "$binary"
     exit 1
   fi
 
+  rm -f "$binary"
   if [ -f $INSTALL_PATH/openlist ]; then
     echo -e "${GREEN_COLOR}下载成功，正在安装...${RES}"
 
@@ -1017,7 +980,7 @@ UPDATE() {
 
     # 询问是否使用代理（仅在交互式终端时询问）
     if [ -t 0 ]; then
-        echo -e "${GREEN_COLOR}是否使用 GitHub 代理？（默认无代理）${RES}"
+        echo -e "${GREEN_COLOR}是否使用 下载代理？（默认无代理）${RES}"
         echo -e "${GREEN_COLOR}代理地址必须为 https 开头，斜杠 / 结尾 ${RES}"
         echo -e "${GREEN_COLOR}例如：https://ghproxy.com/ ${RES}"
         read -p "请输入代理地址或直接按 Enter 继续: " proxy_input
@@ -1025,32 +988,32 @@ UPDATE() {
         # 如果用户输入了代理地址，则使用代理拼接下载链接
         if [ -n "$proxy_input" ]; then
             GH_PROXY="$proxy_input"
-            GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/download"
+            GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/yeqing-me/OpenList/releases/download"
             echo -e "${GREEN_COLOR}已使用代理地址: $GH_PROXY${RES}"
         else
             # 如果不需要代理，直接使用默认链接
             GH_PROXY=""
-            GH_DOWNLOAD_URL="https://github.com/OpenListTeam/OpenList/releases/download"
-            echo -e "${GREEN_COLOR}使用默认 GitHub 地址进行下载${RES}"
+            GH_DOWNLOAD_URL="https://github.com/yeqing-me/OpenList/releases/download"
+            echo -e "${GREEN_COLOR}使用默认 仓库地址进行下载${RES}"
         fi
     else
         # 非交互模式（例如后台或 cron）使用环境变量 GH_PROXY（如果设置）或默认下载地址
         if [ -n "$GH_PROXY" ]; then
-            GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/download"
+            GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/yeqing-me/OpenList/releases/download"
         else
             GH_PROXY=""
-            GH_DOWNLOAD_URL="https://github.com/OpenListTeam/OpenList/releases/download"
+            GH_DOWNLOAD_URL="https://github.com/yeqing-me/OpenList/releases/download"
         fi
     fi
 
     # 获取真实版本信息
     echo -e "${GREEN_COLOR}获取版本信息...${RES}"
-    REAL_VERSION=$(curl -s "https://api.github.com/repos/OpenListTeam/OpenList/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' 2>/dev/null | grep . || echo "$VERSION_TAG")
+    REAL_VERSION=$(curl -s "https://api.github.com/repos/yeqing-me/OpenList/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' 2>/dev/null | grep . || echo "$VERSION_TAG")
 
     if [ "$REAL_VERSION" = "beta" ]; then
         # 网络问题，获取失败，默认使用latest下载地址
         echo -e "${YELLOW_COLOR}提示：获取最新版本信息失败，默认升级到latest版本！${RES}"
-        GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/OpenListTeam/OpenList/releases/latest/download"
+        GH_DOWNLOAD_URL="${GH_PROXY}https://github.com/yeqing-me/OpenList/releases/latest/download"
     else
         # 检查当前版本
         CURRENT_VERSION=""
@@ -1074,7 +1037,10 @@ UPDATE() {
 
     # 下载新版本
     echo -e "${GREEN_COLOR}下载 OpenList ...${RES}"
-    if ! download_file "${GH_DOWNLOAD_URL}/openlist-linux-$LIBC_PREFIX-$ARCH.tar.gz" "/tmp/openlist.tar.gz"; then
+    local binary
+    binary=$(mktemp) || exit 1
+    if ! download_file "${GH_DOWNLOAD_URL}/openlist-linux-$ARCH" "$binary"; then
+        rm -f "$binary"
         echo -e "${RED_COLOR}下载失败，更新终止${RES}"
         echo -e "${GREEN_COLOR}正在恢复之前的版本...${RES}"
         mv /tmp/openlist.bak "$INSTALL_PATH/openlist"
@@ -1087,9 +1053,9 @@ UPDATE() {
         exit 1
     fi
 
-    # 解压文件
-    if ! tar zxf /tmp/openlist.tar.gz -C $INSTALL_PATH/; then
-        echo -e "${RED_COLOR}解压失败，更新终止${RES}"
+    # 安装原始二进制文件
+    if ! install -m 755 "$binary" "$INSTALL_PATH/openlist"; then
+        echo -e "${RED_COLOR}安装失败，更新终止${RES}"
         echo -e "${GREEN_COLOR}正在恢复之前的版本...${RES}"
         mv /tmp/openlist.bak "$INSTALL_PATH/openlist"
         service_start openlist
@@ -1098,7 +1064,7 @@ UPDATE() {
         else
             echo -e "${RED_COLOR}服务恢复失败${RES}"
         fi
-        rm -f /tmp/openlist.tar.gz
+        rm -f "$binary"
         exit 1
     fi
 
@@ -1117,7 +1083,7 @@ UPDATE() {
         else
             echo -e "${RED_COLOR}服务恢复失败${RES}"
         fi
-        rm -f /tmp/openlist.tar.gz
+        rm -f "$binary"
         exit 1
     fi
 
@@ -1128,7 +1094,7 @@ UPDATE() {
     echo "$(date '+%Y-%m-%d %H:%M:%S')" >> "$VERSION_FILE"
 
     # 清理临时文件
-    rm -f /tmp/openlist.tar.gz /tmp/openlist.bak
+    rm -f "$binary" /tmp/openlist.bak
 
     # 重启 OpenList 服务
     echo -e "${GREEN_COLOR}启动 OpenList 进程${RES}\r\n"
@@ -1415,8 +1381,8 @@ SHOW_ABOUT() {
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│  ${CYAN_COLOR}OpenList：${RES}                                      │"
-    echo -e "${GREEN_COLOR}│    主项目: https://github.com/OpenListTeam/OpenList│${RES}"
-    echo -e "${GREEN_COLOR}│    文档库: https://github.com/OpenListTeam/docs    │${RES}"
+    echo -e "${GREEN_COLOR}│    主项目: https://github.com/yeqing-me/OpenList      │${RES}"
+    echo -e "${GREEN_COLOR}│    文档库: https://github.com/yeqing-me/OpenList      │${RES}"
     echo -e "${GREEN_COLOR}│                                                    │${RES}"
     echo -e "${GREEN_COLOR}│  ${CYAN_COLOR}作者信息：${RES}                                      │"
     echo -e "${GREEN_COLOR}│    开发: OpenList Dev Team                         │${RES}"

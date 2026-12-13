@@ -20,6 +20,7 @@ jobs:
       - name: Generate directory tree
         run: |
           # 安装tree命令
+          sudo apt-get update
           sudo apt-get install tree -y
           
           # 创建生成目录树的脚本
@@ -67,7 +68,7 @@ jobs:
             git commit -m "Update directory trees"
             git pull --rebase origin main
             # 推送时若有冲突，自动尝试rebase解决（需确保无手动冲突）
-            git push --force-with-lease origin main
+            git push origin main
           else
             echo "No changes to commit"
           fi
